@@ -254,3 +254,5 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .fbts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .prod .im{height:auto;aspect-ratio:1/1}
 .prod .im svg{width:62%;height:62%}
+.qrv{text-align:center;margin-bottom:16px}
+.qrv img{display:block;margin:0 auto 12px;max-width:100%;max-height:min(52vh,420px);border:1px solid var(--linea);border-radius:18px;background:#fff}

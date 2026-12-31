@@ -59,7 +59,7 @@
   let D;
   function nuevo() {
     const prods = window.DATOS.productos();
-    return { dia: hoyTxt(), nombre: 'Abarrotes Doña Rosa', logo: '', prods, clientes: window.DATOS.clientes(), ventas: window.DATOS.ventas(prods), pagos: [], conteo: {}, qrDecl: '', cierre: null, abre: 0, carro: [], sesion: '' };
+    return { dia: hoyTxt(), nombre: 'Abarrotes Doña Rosa', logo: '', qr: '', prods, clientes: window.DATOS.clientes(), ventas: window.DATOS.ventas(prods), pagos: [], conteo: {}, qrDecl: '', cierre: null, abre: 0, carro: [], sesion: '' };
   }
   function abrirDatos() {
     try { D = JSON.parse(localStorage.getItem(LLAVE)); } catch { D = null; }
@@ -236,7 +236,7 @@
       return cab('Cobrar') + lineas() + '<div class="tot"><span>Total</span><b class="num">' + bs(t) + '</b></div>' +
         '<div class="modos">' + [['efectivo', 'Efectivo', 'efectivo'], ['qr', 'QR', 'qr'], ['fiado', 'Fiado', 'fiados']].map(([k, l, i]) => '<button data-a="pago" data-p="' + k + '" class="' + (U.pago === k ? 'on' : '') + '" aria-pressed="' + (U.pago === k) + '">' + ic(i) + l + '</button>').join('') + '</div>' +
         (U.pago === 'efectivo' ? '<label class="campo"><span>¿Con cuánto paga?</span><input class="ent gr num" id="rec" inputmode="decimal" placeholder="' + r2(t).toFixed(2).replace('.', ',') + '" value="' + esc(U.recibe) + '"></label><div class="rap"><button data-a="billete" data-m="' + t + '">Exacto</button>' + rap.map((x) => '<button data-a="billete" data-m="' + x + '">Bs ' + x + '</button>').join('') + '</div><div id="vue">' + vuelto(r, t) + '</div>' : '') +
-        (U.pago === 'qr' ? '<div class="qr"><i>' + ic('qr') + '</i><p><b>Aquí va el QR de su banco.</b> El cliente lo escanea, usted ve el pago en su app y confirma.</p></div>' : '') +
+        (U.pago === 'qr' ? (D.qr ? '<div class="qrv"><img alt="QR para pagar a ' + esc(D.nombre) + '" src="' + esc(D.qr) + '"><p>Que el cliente pague <b class="num">' + bs(t) + '</b>. Revise que llegó a su cuenta y recién confirme.</p></div>' : '<div class="qr"><i>' + ic('qr') + '</i><div><p><b>Todavía no hay QR de la tienda.</b> ' + (esDueno() ? 'Súbalo una vez y saldrá aquí en cada cobro.' : 'Pida a la dueña que lo suba en Opciones.') + '</p>' + (esDueno() ? '<button class="btn pri chico" style="margin-top:10px" data-a="ponerQr" data-volver="1">Subir QR</button>' : '') + '</div></div>') : '') +
         (U.pago === 'fiado' ? '<label class="campo"><span>¿A quién se le fía?</span><select class="ent" id="cli"><option value="">Elegir cliente</option>' + D.clientes.map((c) => '<option value="' + c.id + '"' + (U.cli === c.id ? ' selected' : '') + '>' + esc(c.n) + (deuda(c) > 0 ? ' (debe ' + bs(deuda(c)) + ')' : '') + '</option>').join('') + '<option value="nuevo"' + (U.cli === 'nuevo' ? ' selected' : '') + '>Cliente nuevo</option></select></label>' + (U.cli === 'nuevo' ? campo('ncn', 'Nombre del cliente', '', 'placeholder="Ej.: Don Mario de la esquina"') : '') : '') +
         '<button class="btn pri xl ancho" id="conf" data-a="confirmar"' + (puedeCobrar() ? '' : ' disabled') + '>Confirmar venta</button>';
     },
@@ -266,7 +266,9 @@
         '<h2 style="font:700 18px/1.2 var(--tit);margin:4px 0 4px">Movimientos</h2>' + (c.mov.slice().reverse().map((m) => '<div class="fila"><div class="g"><div class="t">' + esc(m.d) + '</div><div class="m">' + cuando(m.t) + '</div></div><div class="d"><b class="num"' + (m.m < 0 ? ' style="color:var(--ok)"' : '') + '>' + (m.m < 0 ? '− ' : '') + bs(Math.abs(m.m)) + '</b></div></div>').join('') || '<p class="nota">Todavía no llevó nada fiado.</p>');
     },
     clienteNuevo: () => cab('Cliente nuevo') + campo('cn', 'Nombre', '', 'placeholder="Ej.: Don Mario de la esquina"') + campo('cc', 'Celular (opcional)', '', 'inputmode="numeric" maxlength="8" placeholder="8 dígitos"') + '<button class="btn pri xl ancho" data-a="guardarC">Guardar cliente</button>',
-    menu: () => cab(yo().n + ', ' + yo().cargo.toLowerCase()) + '<div class="pila"><button class="btn xl" data-a="ir" data-v="caja">' + ic('caja') + 'Cerrar caja</button>' + (esDueno() ? '<button class="btn xl" data-a="marca">' + ic('marca') + 'Nombre y logo del negocio</button>' : '') + '<button class="btn xl" data-a="reiniciar">' + ic('repetir') + (U.hoja.seguro ? 'Toque otra vez para borrar todo' : 'Volver a los datos de ejemplo') + '</button><button class="btn xl" data-a="creditos">' + ic('foto') + 'Créditos de las fotos</button><button class="btn xl" data-a="salir">' + ic('salir') + 'Cerrar sesión</button></div><div class="firma"><span style="line-height:0">' + SISTEK + '</span><b>sistek</b> sistemas a medida</div>',
+    menu: () => cab(yo().n + ', ' + yo().cargo.toLowerCase()) + '<div class="pila"><button class="btn xl" data-a="ir" data-v="caja">' + ic('caja') + 'Cerrar caja</button>' + (esDueno() ? '<button class="btn xl" data-a="marca">' + ic('marca') + 'Nombre y logo del negocio</button><button class="btn xl" data-a="ponerQr">' + ic('qr') + 'QR para cobrar</button>' : '') + '<button class="btn xl" data-a="reiniciar">' + ic('repetir') + (U.hoja.seguro ? 'Toque otra vez para borrar todo' : 'Volver a los datos de ejemplo') + '</button><button class="btn xl" data-a="creditos">' + ic('foto') + 'Créditos de las fotos</button><button class="btn xl" data-a="salir">' + ic('salir') + 'Cerrar sesión</button></div><div class="firma"><span style="line-height:0">' + SISTEK + '</span><b>sistek</b> sistemas a medida</div>',
+    ponerQr: () => cab('QR para cobrar') + (D.qr ? '<div class="qrv"><img alt="QR guardado" src="' + esc(D.qr) + '"></div>' : '<div class="qr"><i>' + ic('qr') + '</i><p>Descargue el QR desde la app de su banco y elíjalo aquí.</p></div>') +
+      '<p class="nota" style="margin-bottom:16px">Use un QR <b>sin monto fijo</b>, así sirve para cualquier venta, y fíjese hasta qué fecha vale. Pruébelo con otro celular antes de cobrar.</p><div class="pila"><label class="btn pri xl" for="fqr" tabindex="0">' + (D.qr ? 'Cambiar imagen' : 'Elegir imagen del QR') + '</label><input type="file" id="fqr" accept="image/*" hidden>' + (U.hoja.volver ? '<button class="btn xl" data-a="volverCobro">Volver al cobro</button>' : '') + (D.qr ? '<button class="btn mal" data-a="quitarQr">Quitar QR</button>' : '') + '</div>',
     creditos: () => cab('Créditos de las fotos') + '<p class="nota" style="margin-bottom:8px">Fotos de ejemplo de Wikimedia Commons, recortadas. Las marcas pertenecen a sus dueños.</p>' + window.DATOS.CREDITOS.map(([n, a, l, u]) => '<a class="fila" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="' + esc(u) + '"><span class="g"><span class="t">' + esc(n) + '</span><br><span class="m">' + esc(a) + '</span></span><span class="pz">' + esc(l) + '</span></a>').join(''),
     marca: () => cab('Nombre y logo') + '<div class="subir"><div class="logo">' + marca() + '</div><div class="g"><b>Logo del negocio</b><div class="nota">Una foto o imagen cuadrada.</div></div><label class="btn pri" for="flogo" tabindex="0">Elegir</label><input type="file" id="flogo" accept="image/*" hidden></div>' + campo('fnom', 'Nombre del negocio', D.nombre, 'maxlength="40"') + '<div class="pila"><button class="btn pri xl" data-a="guardarM">Guardar</button>' + (D.logo ? '<button class="btn xl" data-a="quitarLogo">Volver al logo de Sistek</button>' : '') + '</div>',
     codigo: () => cab('Escribir código') + '<form id="fCod">' + '<label class="campo"><span>Números debajo de las barras</span><input class="ent gr num" id="cman" inputmode="numeric" autocomplete="off"></label><button class="btn pri xl ancho">Buscar</button></form>',
@@ -411,6 +413,9 @@
     menu: () => abrir({ k: 'menu' }),
     marca: () => abrir({ k: 'marca' }),
     creditos: () => abrir({ k: 'creditos' }),
+    ponerQr: (b) => abrir({ k: 'ponerQr', volver: !!b.dataset.volver }),
+    volverCobro: () => abrir({ k: 'cobro' }),
+    quitarQr: () => { D.qr = ''; guardar(); hoja(); avisar('QR quitado'); },
     guardarM: () => { D.nombre = $('#fnom').value.trim() || D.nombre; guardar(); cerrarHoja(); pintar(); avisar('Listo, ya tiene la marca del negocio'); },
     quitarLogo: () => { D.logo = ''; guardar(); pintar(); hoja(); },
     reiniciar: () => { if (!U.hoja.seguro) { U.hoja.seguro = true; hoja(); return; } const s = D.sesion; D = nuevo(); D.sesion = s; guardar(); ir(MENU()[0][0]); avisar('Datos de ejemplo otra vez'); },
@@ -457,6 +462,20 @@
         x.drawImage(im, (im.naturalWidth - l) / 2, (im.naturalHeight - l) / 2, l, l, 0, 0, 280, 280); URL.revokeObjectURL(url);
         h.foto = c.toDataURL('image/jpeg', 0.8);
         if (U.hoja === h && $('#pfoto')) $('#pfoto').innerHTML = imagen({ foto: h.foto });
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); avisar('No se pudo abrir esa imagen'); };
+      im.src = url;
+    }
+    else if (t.id === 'fqr' && t.files[0]) {
+      const h = U.hoja, url = URL.createObjectURL(t.files[0]), im = new Image(); t.value = '';
+      im.onload = () => { // se guarda entero, sin recortar, para que el banco lo pueda leer
+        const c = document.createElement('canvas'), x = c.getContext('2d'), w = im.naturalWidth || 800, a = im.naturalHeight || 800, k = Math.min(1, 1000 / Math.max(w, a));
+        c.width = Math.round(w * k); c.height = Math.round(a * k); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        const antes = D.qr; D.qr = c.toDataURL('image/jpeg', 0.92);
+        if (!guardar()) { D.qr = antes; guardar(); avisar('No se pudo guardar: este equipo ya no tiene espacio', 4200); return; }
+        if (U.hoja !== h) return;
+        if (h.volver) abrir({ k: 'cobro' }); else hoja();
+        avisar('QR guardado');
       };
       im.onerror = () => { URL.revokeObjectURL(url); avisar('No se pudo abrir esa imagen'); };
       im.src = url;
